@@ -51,3 +51,26 @@ cd ~/apps/vps-infra && make up SERVICE=rally-web
 ## Backups
 
 The data worth keeping is the `goatcounter_data` volume (analytics), `caddy_data` (certificates; re-issued automatically if lost) and `../beszel/beszel_data` (monitoring history and the hub's key).
+
+### GoatCounter DB -> Google Drive (daily)
+
+`scripts/goatcounter_backup.py` snapshots `db.sqlite3` (online-backup API, container never stops)
+and uploads it as the single file `Hermes/goatcounter/goatcounter.db` in Drive (overwritten nightly,
+same `drive.file` OAuth app/token as the secretary bot). A systemd user timer runs it daily at
+02:30 WIB (`~/.config/systemd/user/goatcounter-backup.{service,timer}`, `Persistent=true`):
+
+```
+python3 scripts/goatcounter_backup.py backup    # manual run, now
+python3 scripts/goatcounter_backup.py check     # AUTHENTICATED?
+systemctl --user list-timers goatcounter-backup.timer
+journalctl --user -u goatcounter-backup.service -n 20 --no-pager
+```
+
+Restore on a new VPS after the stack/volume exists:
+
+```
+python3 scripts/goatcounter_backup.py restore --force
+```
+
+Credentials live in `~/.hermes/profiles/secretary/google_drive_token.json` (override with
+`GOATCOUNTER_BACKUP_HOME`).
