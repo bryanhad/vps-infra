@@ -37,6 +37,9 @@ services:
         BACKEND_VERSION: ${BACKEND_VERSION:-dev}
     image: rally-point-web
     restart: unless-stopped
+    environment:
+      # Members per room (backend default 5; see rally-point backend/main.go).
+      MAX_MEMBERS: "20"
     # No ports: the Go server listens on 8080 inside the network (see Caddyfile).
 
   goatcounter:
